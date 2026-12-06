@@ -1,0 +1,27 @@
+# Nexus Forge: closed-loop engineering toolchains built with Grok
+
+Nexus Forge LLC is a Missouri small business. Its service brand, [ScanForge](https://scanforge3d.io), does 3D scanning and reverse engineering in SW Missouri and NW Arkansas, and for shipped-in jobs nationwide. The company is service-disabled veteran-owned (SBA VetCert certification pending). The founder works in industrial controls and CAD, and builds toolchains with Grok that have logging and feedback designed in, so an LLM can drive the software, read structured results, and iterate.
+
+## scan2cad
+
+scan2cad is a private Windows desktop app in Rust (egui / eframe and wgpu). It imports meshes and point clouds (STL, PLY, OBJ), fits analytic primitives, and supports alignment, hole and fillet tools, sketches with a constraint solver, sketch-to-solid extrude, and quad meshing. A custom STEP writer emits analytic surfaces, checked in OpenCASCADE, SolidWorks, and FreeCAD. Specialized Grok Bots implement it on a persistent build box: Software PM, Rust Pro, Scan Data Expert, CAD Expert, and CV Engineer.
+
+Feedback is built into the app. A session log is on by default (JSON lines under the Windows local app-data logs folder, newest 20 sessions kept). It records file opens, including point and triangle counts, plus tool, mode, and action events. F12 opens a Report panel: the founder adds a note and saves a ZIP to Documents\scan2cad-reports, which the bots read. Each ZIP includes the session log, a viewport screenshot, camera and selection state, the last fit result with settings and error statistics (p95, RMS, median, max, inlier counts, and constraint deviation), a rolling debug log of timed operations, UI-watchdog dumps after an interface hang of about five seconds, and panic backtraces. Later reports also carry tool-panel state and a structured errors file. Bots match the note to the log and metrics, change the build, and ship a new Windows zip. A test suite runs on every pass, and accuracy is measured at 0.25 mm against deviation maps. The record is those builds, reports, tests, and benchmarks — not a public commit graph.
+
+## What the numbers show
+
+Early November 2026 Windows builds (v2.2-param6 and v2.2-param7) added a workflow bar, Align with Origin / X / Y / Z slots, Detect with cancel, and Refine, with 524 tests passing. By 27 November, v3.2-test1 shipped as a Windows zip with SolidWorks-style view controls, a constraint solver, section and 3D sketches, and sketch-to-solid extrude. That build had 906 tests passing and a clean clippy run.
+
+Accuracy is measured at 0.25 mm. On a wheel scan at the v2.2-param7 milestone, Detect put 86.23% of points within 0.25 mm, and Refine reached 93.52% (the then-target was 95%). Later checks still reported Refine at 0.9352. Fillet radii fitted to real corners mostly held within 0.25 mm: 36 of 38 on the wheel, 20 of 25 on a wall plate, 25 of 33 on a scanned radio, and 17 of 25 on a cylinder head.
+
+On the radio scan, merging neighboring freeform patches cut the STEP file from 10,747 faces to 5,696 (−47%) while holding p95 deviation at 0.084 mm versus 0.083 mm on the baseline. Load time in OpenCASCADE fell from 78.1 s to 61.2 s; a later build of the same 5,696-face model loaded in about 50–51.5 s. On the cylinder head, faces fell from 5,862 to 4,409 (−25%) and load time from 68 s to 23 s; the part remained one valid closed shell at the same p95 of 0.19 mm. On the pump and pulley scans at 1 mm, a v3.3 quad-mesh build measured 99.76% and 99.74% of samples within 0.25 mm. A v3.4 curvature-field preview, excluding primitives already fitted on the pulley, cut that scan from 76,500 quads to 49,732 (−35%). Test parts include pulleys, gears, a harmonic balancer, a power-steering pump, an AC compressor, a wheel, a wall plate, a cylinder head, a T56 shifter, a CB radio, an 18 V battery, and a golf-ball alignment case, plus paid ScanForge jobs.
+
+## Driving a 2005 Mustang cluster from a Raspberry Pi
+
+The broader goal is a gateway that reads Holley EFI CAN and drives the stock 2005 Mustang cluster. The first job was wiring a Raspberry Pi 4 and a dual-channel isolated MCP2515 CAN HAT to a bench cluster to find which frames move the gauges.
+
+A CAN specialist Grok Bot ran probes on the Pi over SocketCAN with python-can (can0 at 500 kbit/s for HS-CAN, can1 at 125 kbit/s for MS-CAN), starting from the public [CAN2Cluster](https://github.com/thomastech/CAN2Cluster) map for 2007–2009 S197 clusters. The founder watched the cluster and reported what moved. When a bus stayed silent, the channel went error-passive with zero acknowledged frames. After isolated CAN grounds were tied in and an MS-CAN high/low pair was flipped, a 40-second sweep sent about 3,800 HS-CAN frames and about 7,100 MS-CAN frames, both buses stayed error-active, and the cluster talked back (including HS-CAN ID 0x430).
+
+That confirmed the 2005 packing: tach and speedometer on HS-CAN 0x201, coolant on 0x420, and night-mode backlight (a bluish tint) on MS-CAN 0x10A. Short sweeps of MS-CAN 0x400 did not move the heavily damped fuel needle; a key-cycle with the frame already on the bus confirmed 0x400, including a full-tank reading. The voltmeter is analog from supply voltage, not CAN. An oil-lamp message was sent on the MS-CAN sweep but not separately confirmed. Holley was not connected on that pass; the production gateway is next.
+
+The source stays private. This page is the public account of the builds and how they were tested.
